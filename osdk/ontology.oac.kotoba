@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2610
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.semiconductorfaboperations.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2610")
+  (:iri-base "https://itonami.cloud/ns/semiconductor-fab-operations#")
+
+  (class :semiconductor-fab-operations/FabLot
+    (:extends [:kotoba/Resource])
+    (:implements [:semiconductor-fab-operations/DomainGovernedArtifact])
+    (:primary-key :semiconductor-fab-operations/entityId)
+    (:required [:semiconductor-fab-operations/entityId :semiconductor-fab-operations/lotCode :semiconductor-fab-operations/waferCount :semiconductor-fab-operations/intakeTimestamp :semiconductor-fab-operations/nodeGeneration :semiconductor-fab-operations/isActive])
+    (:invariant "A FabLot must have all required SafetyRequirements verified before any ProcessStep can be dispatched.")
+    (:meaning "Governs lot intake and ensures only qualified lots enter the manufacturing pipeline."))
+
+  (class :semiconductor-fab-operations/ProcessStep
+    (:extends [:kotoba/Resource])
+    (:implements [:semiconductor-fab-operations/DomainGovernedArtifact])
+    (:primary-key :semiconductor-fab-operations/entityId)
+    (:required [:semiconductor-fab-operations/entityId :semiconductor-fab-operations/stepName :semiconductor-fab-operations/equipmentId :semiconductor-fab-operations/recipeId :semiconductor-fab-operations/dispatchTimestamp :semiconductor-fab-operations/isCompleted])
+    (:invariant "A ProcessStep cannot be dispatched unless its target FabLot has passed all safety verifications.")
+    (:meaning "Dispatches process steps to lots with equipment and recipe assignment."))
+
+  (class :semiconductor-fab-operations/SafetyRequirement
+    (:extends [:kotoba/Resource])
+    (:implements [:semiconductor-fab-operations/DomainGovernedArtifact])
+    (:primary-key :semiconductor-fab-operations/entityId)
+    (:required [:semiconductor-fab-operations/entityId :semiconductor-fab-operations/requirementCode :semiconductor-fab-operations/severityLevel :semiconductor-fab-operations/verificationTimestamp :semiconductor-fab-operations/isVerified])
+    (:invariant "A FabLot cannot proceed to YieldAudit finalization unless all associated DefectScreenings have isPass=true.")
+    (:meaning "Enforces defect screening as a quality gate before lot progression."))
+
+  (class :semiconductor-fab-operations/DefectScreening
+    (:extends [:kotoba/Resource])
+    (:implements [:semiconductor-fab-operations/DomainGovernedArtifact])
+    (:primary-key :semiconductor-fab-operations/entityId)
+    (:required [:semiconductor-fab-operations/entityId :semiconductor-fab-operations/defectType :semiconductor-fab-operations/defectDensity :semiconductor-fab-operations/screeningTimestamp :semiconductor-fab-operations/isPass])
+    (:invariant "A YieldAudit can only be finalized when all ProcessSteps for the parent FabLot have isCompleted=true.")
+    (:meaning "Finalizes yield audits and produces disposition records for completed lots."))
+
+  (class :semiconductor-fab-operations/YieldAudit
+    (:extends [:kotoba/Resource])
+    (:implements [:semiconductor-fab-operations/DomainGovernedArtifact])
+    (:primary-key :semiconductor-fab-operations/entityId)
+    (:required [:semiconductor-fab-operations/entityId :semiconductor-fab-operations/yieldPercent :semiconductor-fab-operations/goodDieCount :semiconductor-fab-operations/totalDieCount :semiconductor-fab-operations/auditTimestamp :semiconductor-fab-operations/dispositionCode])
+    (:invariant "A ProcessStep cannot reference FabEquipment where isOperational=false.")
+    (:meaning "Manages fab equipment registration and operational status tracking."))
+
+  (class :semiconductor-fab-operations/FabEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:semiconductor-fab-operations/DomainGovernedArtifact])
+    (:primary-key :semiconductor-fab-operations/entityId)
+    (:required [:semiconductor-fab-operations/entityId :semiconductor-fab-operations/equipmentName :semiconductor-fab-operations/vendorId :semiconductor-fab-operations/calibrationTimestamp :semiconductor-fab-operations/isOperational])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A piece of semiconductor manufacturing equipment registered in the fab operations registry."))
+
+  (relation :semiconductor-fab-operations/lotContainsProcessStep
+    (:from :semiconductor-fab-operations/FabLot)
+    (:to :semiconductor-fab-operations/ProcessStep)
+    (:foreign-key :semiconductor-fab-operations/entityId))
+
+  (relation :semiconductor-fab-operations/processStepUsesEquipment
+    (:from :semiconductor-fab-operations/ProcessStep)
+    (:to :semiconductor-fab-operations/FabEquipment)
+    (:foreign-key :semiconductor-fab-operations/entityId))
+
+  (relation :semiconductor-fab-operations/lotRequiresSafety
+    (:from :semiconductor-fab-operations/FabLot)
+    (:to :semiconductor-fab-operations/SafetyRequirement)
+    (:foreign-key :semiconductor-fab-operations/entityId))
+
+  (relation :semiconductor-fab-operations/lotScreenedForDefects
+    (:from :semiconductor-fab-operations/FabLot)
+    (:to :semiconductor-fab-operations/DefectScreening)
+    (:foreign-key :semiconductor-fab-operations/entityId))
+
+  (relation :semiconductor-fab-operations/lotFinalizedByYieldAudit
+    (:from :semiconductor-fab-operations/FabLot)
+    (:to :semiconductor-fab-operations/YieldAudit)
+    (:foreign-key :semiconductor-fab-operations/entityId))
+
+  (action :semiconductor-fab-operations/intake-lot
+    (:target :semiconductor-fab-operations/FabLot)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new semiconductor manufacturing lot at fab intake, assigning lot code and recording wafer count."))
+
+  (action :semiconductor-fab-operations/dispatch-process-step
+    (:target :semiconductor-fab-operations/ProcessStep)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Dispatch a process step to a fab lot with assigned equipment and recipe."))
+
+  (action :semiconductor-fab-operations/verify-safety-requirement
+    (:target :semiconductor-fab-operations/SafetyRequirement)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record verification of a process-safety requirement for a lot before proceeding."))
+
+  (action :semiconductor-fab-operations/screen-process-defects
+    (:target :semiconductor-fab-operations/DefectScreening)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Perform defect screening on a lot and record inspection results and pass/fail disposition."))
+
+  (action :semiconductor-fab-operations/finalize-yield-audit
+    (:target :semiconductor-fab-operations/YieldAudit)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Finalize yield audit for a completed lot, recording yield metrics and disposition."))
+
+  (action :semiconductor-fab-operations/register-equipment
+    (:target :semiconductor-fab-operations/FabEquipment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Register a new piece of fab equipment in the operations registry with calibration status."))
+
+)
