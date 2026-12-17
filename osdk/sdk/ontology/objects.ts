@@ -1,6 +1,6 @@
-export { DefectScreening } from './objects/DefectScreening.js';
-export { FabEquipment } from './objects/FabEquipment.js';
-export { FabLot } from './objects/FabLot.js';
-export { ProcessStep } from './objects/ProcessStep.js';
-export { SafetyRequirement } from './objects/SafetyRequirement.js';
-export { YieldAudit } from './objects/YieldAudit.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { Isic2610ConceptNode } from './objects/Isic2610ConceptNode.js';
+export { Isic2610CrosswalkEdge } from './objects/Isic2610CrosswalkEdge.js';
+export { Isic2610Receipt } from './objects/Isic2610Receipt.js';
+export { Isic2610SchemeEntry } from './objects/Isic2610SchemeEntry.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
