@@ -1,23 +1,16 @@
-export {
-  dispatchProcessStep,
-  finalizeYieldAudit,
-  intakeLot,
-  registerEquipment,
-  screenProcessDefects,
-  verifySafetyRequirement,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  DefectScreening,
-  FabEquipment,
-  FabLot,
-  ProcessStep,
-  SafetyRequirement,
-  YieldAudit,
+  RepositoryAnchor,
+  Isic2610ConceptNode,
+  Isic2610CrosswalkEdge,
+  Isic2610Receipt,
+  Isic2610SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
